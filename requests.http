@@ -1,0 +1,78 @@
+### Arquivo de exemplos de requisicoes (compativel com IntelliJ HTTP Client / VSCode REST Client)
+
+### 1) Cadastrar destino
+POST http://localhost:8080/api/destinos
+Content-Type: application/json
+
+{
+  "nome": "Rio de Janeiro",
+  "localizacao": "Brasil",
+  "descricao": "Cidade maravilhosa, com praias e Cristo Redentor",
+  "preco": 2500.00
+}
+
+### 1b) Cadastrar outro destino
+POST http://localhost:8080/api/destinos
+Content-Type: application/json
+
+{
+  "nome": "Paris",
+  "localizacao": "Franca",
+  "descricao": "Cidade luz, Torre Eiffel e museus",
+  "preco": 8500.00
+}
+
+### 2) Listar todos os destinos
+GET http://localhost:8080/api/destinos
+
+### 3) Pesquisar por nome
+GET http://localhost:8080/api/destinos?nome=rio
+
+### 3b) Pesquisar por localizacao
+GET http://localhost:8080/api/destinos?localizacao=brasil
+
+### 4) Visualizar detalhes de um destino
+GET http://localhost:8080/api/destinos/1
+
+### 5) Avaliar destino
+PATCH http://localhost:8080/api/destinos/1/avaliacao
+Content-Type: application/json
+
+{
+  "nota": 9
+}
+
+### 5b) Outra avaliacao (para ver a media mudar)
+PATCH http://localhost:8080/api/destinos/1/avaliacao
+Content-Type: application/json
+
+{
+  "nota": 7
+}
+
+### Bonus) Atualizar destino completo
+PUT http://localhost:8080/api/destinos/1
+Content-Type: application/json
+
+{
+  "nome": "Rio de Janeiro - Atualizado",
+  "localizacao": "Brasil",
+  "descricao": "Descricao atualizada",
+  "preco": 2700.00
+}
+
+### Bonus) Reservar pacote
+POST http://localhost:8080/api/destinos/1/reservas
+Content-Type: application/json
+
+{
+  "nomeCliente": "Cristian Bozan",
+  "dataViagem": "2026-12-20",
+  "quantidadePessoas": 2
+}
+
+### Bonus) Listar reservas de um destino
+GET http://localhost:8080/api/destinos/1/reservas
+
+### 6) Excluir destino
+DELETE http://localhost:8080/api/destinos/2
