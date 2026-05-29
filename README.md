@@ -36,7 +36,8 @@ A API permite o gerenciamento de destinos de viagem, incluindo cadastro, listage
 
 - Java 17
 - Spring Boot 3.3.4 (Spring Web + Validation)
-- Maven
+- Maven (com Maven Wrapper)
+- Springdoc OpenAPI 2.5.0 (Swagger UI)
 - Armazenamento em memoria (sem banco de dados, conforme exigido no desafio)
 
 ## Como executar
@@ -59,11 +60,22 @@ Pre-requisito: **JDK 17+** (nao precisa ter Maven instalado - o projeto usa Mave
 
 Na primeira execucao o wrapper baixa o Apache Maven 3.9.9 automaticamente em `~/.m2/wrapper/dists/`. A API sobe em `http://localhost:8080`.
 
+## Documentacao interativa (Swagger UI)
+
+Com a aplicacao rodando, acesse no navegador:
+
+- **Swagger UI:** http://localhost:8080/swagger-ui.html
+- **OpenAPI JSON:** http://localhost:8080/v3/api-docs
+
+O Swagger UI permite testar todos os endpoints diretamente no navegador, sem necessidade de ferramentas externas como Postman ou Insomnia.
+
 ## Estrutura do projeto
 
 ```
 src/main/java/br/senai/dsw/agenciaviagem/
  ├── AgenciaViagemApplication.java   # Classe principal Spring Boot
+ ├── config/                         # Configuracoes (OpenAPI/Swagger)
+ │    └── OpenApiConfig.java
  ├── controller/                     # Camada REST (endpoints)
  │    └── DestinoController.java
  ├── service/                        # Camada de servico (regras de negocio)
