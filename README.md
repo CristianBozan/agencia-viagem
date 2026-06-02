@@ -126,12 +126,38 @@ Content-Type: application/json
   "descricao": "Cidade maravilhosa, com praias e Cristo Redentor",
   "preco": 2500.00
 }
+	
+Response
+
+{
+  "id": 1,
+  "nome": "Rio de Janeiro",
+  "localizacao": "Brasil",
+  "descricao": "Cidade maravilhosa, com praias e Cristo Redentor",
+  "preco": 2500,
+  "mediaAvaliacoes": 0,
+  "quantidadeAvaliacoes": 0
+}
 ```
 
 ### 2) Listar todos
 
 ```http
 GET /api/destinos
+
+Response
+
+[
+  {
+    "id": 1,
+    "nome": "Rio de Janeiro",
+    "localizacao": "Brasil",
+    "descricao": "Cidade maravilhosa, com praias e Cristo Redentor",
+    "preco": 2500,
+    "mediaAvaliacoes": 0,
+    "quantidadeAvaliacoes": 0
+  }
+]
 ```
 
 ### 3) Pesquisar
@@ -140,12 +166,38 @@ GET /api/destinos
 GET /api/destinos?nome=rio
 GET /api/destinos?localizacao=brasil
 GET /api/destinos?nome=rio&localizacao=brasil
+
+Response
+
+[
+  {
+    "id": 1,
+    "nome": "Rio de Janeiro",
+    "localizacao": "Brasil",
+    "descricao": "Cidade maravilhosa, com praias e Cristo Redentor",
+    "preco": 2500,
+    "mediaAvaliacoes": 0,
+    "quantidadeAvaliacoes": 0
+  }
+]
 ```
 
 ### 4) Visualizar detalhes
 
 ```http
 GET /api/destinos/1
+
+Response
+
+{
+  "id": 1,
+  "nome": "Rio de Janeiro",
+  "localizacao": "Brasil",
+  "descricao": "Cidade maravilhosa, com praias e Cristo Redentor",
+  "preco": 2500,
+  "mediaAvaliacoes": 0,
+  "quantidadeAvaliacoes": 0
+}
 ```
 
 ### 5) Avaliar destino (1 a 10)
@@ -156,6 +208,18 @@ Content-Type: application/json
 
 {
   "nota": 9
+}
+
+Response
+
+{
+  "id": 1,
+  "nome": "Rio de Janeiro",
+  "localizacao": "Brasil",
+  "descricao": "Cidade maravilhosa, com praias e Cristo Redentor",
+  "preco": 2500,
+  "mediaAvaliacoes": 9,
+  "quantidadeAvaliacoes": 2
 }
 ```
 
