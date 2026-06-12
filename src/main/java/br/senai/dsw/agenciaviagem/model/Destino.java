@@ -1,21 +1,44 @@
 package br.senai.dsw.agenciaviagem.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+
 /**
- * Entidade que representa um destino de viagem.
- * Armazena informacoes basicas do destino e mantem o controle da
- * media de avaliacoes a partir da soma das notas recebidas.
+ * Entidade JPA que representa um destino de viagem.
+ * Persistida na tabela "destino" do PostgreSQL.
+ * Mantem o controle da media de avaliacoes a partir da soma das notas recebidas.
  */
+@Entity
+@Table(name = "destino")
 public class Destino {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false)
     private String nome;
+
+    @Column(nullable = false)
     private String localizacao;
+
+    @Column(columnDefinition = "TEXT")
     private String descricao;
+
+    @Column(nullable = false)
     private Double preco;
 
     // Campos auxiliares para o calculo da media de avaliacoes
-    private Double somaAvaliacoes;
-    private Integer quantidadeAvaliacoes;
+    @Column(name = "soma_avaliacoes", nullable = false)
+    private Double somaAvaliacoes = 0.0;
+
+    @Column(name = "quantidade_avaliacoes", nullable = false)
+    private Integer quantidadeAvaliacoes = 0;
 
     public Destino() {
         this.somaAvaliacoes = 0.0;
@@ -33,8 +56,9 @@ public class Destino {
 
     /**
      * Retorna a media atual de avaliacoes do destino.
-     * Se nao houver nenhuma avaliacao, retorna 0.0.
+     * Campo calculado (nao persistido) - se nao houver avaliacao, retorna 0.0.
      */
+    @Transient
     public Double getMediaAvaliacoes() {
         if (quantidadeAvaliacoes == null || quantidadeAvaliacoes == 0) {
             return 0.0;
@@ -48,6 +72,12 @@ public class Destino {
      * @param nota nota recebida (entre 1 e 10)
      */
     public void adicionarAvaliacao(double nota) {
+        if (this.somaAvaliacoes == null) {
+            this.somaAvaliacoes = 0.0;
+        }
+        if (this.quantidadeAvaliacoes == null) {
+            this.quantidadeAvaliacoes = 0;
+        }
         this.somaAvaliacoes += nota;
         this.quantidadeAvaliacoes++;
     }

@@ -1,0 +1,11 @@
+# ============================================================
+# MODELO de configuracao local. Copie este arquivo para
+# application-local.properties e preencha com seus valores.
+# O arquivo application-local.properties NAO deve ser versionado.
+# ============================================================
+
+# Senha do usuario do PostgreSQL
+spring.datasource.password=SUA_SENHA_DO_POSTGRES
+
+# Chave secreta do JWT (use no minimo 32 caracteres)
+jwt.secret=COLOQUE_UMA_CHAVE_SECRETA_COM_PELO_MENOS_32_CARACTERES

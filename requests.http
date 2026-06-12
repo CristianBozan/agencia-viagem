@@ -1,8 +1,58 @@
-### Arquivo de exemplos de requisicoes (compativel com IntelliJ HTTP Client / VSCode REST Client)
+### Arquivo de exemplos de requisicoes (IntelliJ HTTP Client / VSCode REST Client)
+### Desafio 3 - PostgreSQL + Spring Data JPA + Spring Security (JWT)
+###
+### FLUXO: primeiro faca o LOGIN (admin ou cliente) para obter o token JWT.
+### No IntelliJ HTTP Client o token e capturado automaticamente na variavel {{token}}
+### pelo script de resposta abaixo. Em seguida, execute as demais requisicoes.
 
-### 1) Cadastrar destino
-POST http://localhost:8080/api/destinos
+@host = http://localhost:8080
+
+### ============================================================
+### AUTENTICACAO
+### ============================================================
+
+### Login como ADMIN (admin / admin123)  -> captura o token em {{token}}
+# @name login_admin
+POST {{host}}/api/auth/login
 Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Login como USER (cliente / cliente123) -> use este para testar restricoes de perfil
+# @name login_cliente
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "cliente",
+  "password": "cliente123"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Registrar um novo usuario (perfil USER)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "novousuario",
+  "password": "senha123",
+  "email": "novo@exemplo.com"
+}
+
+### ============================================================
+### DESTINOS (todas as rotas exigem Authorization: Bearer <token>)
+### ============================================================
+
+### 1) Cadastrar destino  (ADMIN)
+POST {{host}}/api/destinos
+Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "nome": "Rio de Janeiro",
@@ -11,9 +61,10 @@ Content-Type: application/json
   "preco": 2500.00
 }
 
-### 1b) Cadastrar outro destino
-POST http://localhost:8080/api/destinos
+### 1b) Cadastrar outro destino  (ADMIN)
+POST {{host}}/api/destinos
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "nome": "Paris",
@@ -22,37 +73,48 @@ Content-Type: application/json
   "preco": 8500.00
 }
 
-### 2) Listar todos os destinos
-GET http://localhost:8080/api/destinos
+### 2) Listar todos os destinos (paginado)  (ADMIN ou USER)
+GET {{host}}/api/destinos
+Authorization: Bearer {{token}}
 
-### 3) Pesquisar por nome
-GET http://localhost:8080/api/destinos?nome=rio
+### 2b) Listar com paginacao e ordenacao
+GET {{host}}/api/destinos?page=0&size=5&sort=nome,asc
+Authorization: Bearer {{token}}
 
-### 3b) Pesquisar por localizacao
-GET http://localhost:8080/api/destinos?localizacao=brasil
+### 3) Pesquisar por nome  (ADMIN ou USER)
+GET {{host}}/api/destinos?nome=rio
+Authorization: Bearer {{token}}
 
-### 4) Visualizar detalhes de um destino
-GET http://localhost:8080/api/destinos/1
+### 3b) Pesquisar por localizacao  (ADMIN ou USER)
+GET {{host}}/api/destinos?localizacao=brasil
+Authorization: Bearer {{token}}
 
-### 5) Avaliar destino
-PATCH http://localhost:8080/api/destinos/1/avaliacao
+### 4) Visualizar detalhes de um destino  (ADMIN ou USER)
+GET {{host}}/api/destinos/1
+Authorization: Bearer {{token}}
+
+### 5) Avaliar destino (nota 1 a 10)  (ADMIN ou USER)
+PATCH {{host}}/api/destinos/1/avaliacao
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "nota": 9
 }
 
 ### 5b) Outra avaliacao (para ver a media mudar)
-PATCH http://localhost:8080/api/destinos/1/avaliacao
+PATCH {{host}}/api/destinos/1/avaliacao
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "nota": 7
 }
 
-### Bonus) Atualizar destino completo
-PUT http://localhost:8080/api/destinos/1
+### 6) Atualizar destino completo (PUT)  (ADMIN)
+PUT {{host}}/api/destinos/1
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "nome": "Rio de Janeiro - Atualizado",
@@ -61,9 +123,10 @@ Content-Type: application/json
   "preco": 2700.00
 }
 
-### Bonus) Reservar pacote
-POST http://localhost:8080/api/destinos/1/reservas
+### 7) Reservar pacote  (ADMIN ou USER)
+POST {{host}}/api/destinos/1/reservas
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "nomeCliente": "Cristian Bozan",
@@ -71,8 +134,30 @@ Content-Type: application/json
   "quantidadePessoas": 2
 }
 
-### Bonus) Listar reservas de um destino
-GET http://localhost:8080/api/destinos/1/reservas
+### 8) Listar reservas de um destino  (ADMIN ou USER)
+GET {{host}}/api/destinos/1/reservas
+Authorization: Bearer {{token}}
 
-### 6) Excluir destino
-DELETE http://localhost:8080/api/destinos/2
+### 9) Excluir destino  (ADMIN)
+DELETE {{host}}/api/destinos/2
+Authorization: Bearer {{token}}
+
+### ============================================================
+### TESTES DE SEGURANCA (resultados esperados)
+### ============================================================
+
+### Sem token -> 401 Unauthorized
+GET {{host}}/api/destinos
+
+### Logado como USER, tentar cadastrar destino -> 403 Forbidden
+### (faca antes o login_cliente acima para popular {{token}} com o perfil USER)
+POST {{host}}/api/destinos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nome": "Tentativa nao autorizada",
+  "localizacao": "Teste",
+  "descricao": "Deve retornar 403 para USER",
+  "preco": 100.00
+}

@@ -2,6 +2,8 @@ package br.senai.dsw.agenciaviagem.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -12,6 +14,8 @@ import java.util.Map;
 
 /**
  * Handler global de excecoes para padronizar as respostas de erro da API.
+ * Inclui o tratamento de erros de autenticacao (401) e autorizacao (403)
+ * que cheguem ate a camada MVC.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -39,6 +43,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
         return montarResposta(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /**
+     * Credenciais invalidas no login (ex.: BadCredentialsException) -> 401.
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> handleAuthentication(AuthenticationException ex) {
+        return montarResposta(HttpStatus.UNAUTHORIZED, "Credenciais invalidas");
+    }
+
+    /**
+     * Acesso negado por perfil insuficiente -> 403.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+        return montarResposta(HttpStatus.FORBIDDEN,
+                "Acesso negado: seu perfil nao tem permissao para este recurso.");
     }
 
     @ExceptionHandler(Exception.class)

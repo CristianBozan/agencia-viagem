@@ -1,24 +1,48 @@
 package br.senai.dsw.agenciaviagem.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
 import java.time.LocalDate;
 
 /**
- * Representa a reserva de um pacote de viagem para um determinado destino.
+ * Entidade JPA que representa a reserva de um pacote de viagem para um destino.
+ * O vinculo com o destino e feito por um relacionamento @ManyToOne
+ * (em vez do antigo campo Long destinoId).
  */
+@Entity
+@Table(name = "reserva")
 public class Reserva {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private Long destinoId;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "destino_id", nullable = false)
+    private Destino destino;
+
+    @Column(name = "nome_cliente", nullable = false)
     private String nomeCliente;
+
+    @Column(name = "data_viagem", nullable = false)
     private LocalDate dataViagem;
+
+    @Column(name = "quantidade_pessoas", nullable = false)
     private Integer quantidadePessoas;
 
     public Reserva() {
     }
 
-    public Reserva(Long id, Long destinoId, String nomeCliente, LocalDate dataViagem, Integer quantidadePessoas) {
+    public Reserva(Long id, Destino destino, String nomeCliente, LocalDate dataViagem, Integer quantidadePessoas) {
         this.id = id;
-        this.destinoId = destinoId;
+        this.destino = destino;
         this.nomeCliente = nomeCliente;
         this.dataViagem = dataViagem;
         this.quantidadePessoas = quantidadePessoas;
@@ -32,12 +56,12 @@ public class Reserva {
         this.id = id;
     }
 
-    public Long getDestinoId() {
-        return destinoId;
+    public Destino getDestino() {
+        return destino;
     }
 
-    public void setDestinoId(Long destinoId) {
-        this.destinoId = destinoId;
+    public void setDestino(Destino destino) {
+        this.destino = destino;
     }
 
     public String getNomeCliente() {

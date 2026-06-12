@@ -8,7 +8,7 @@
 
 ---
 
-## Desafio 2 — API RESTful para Agencia de Viagem
+## Desafio 3 — Integracao com Banco de Dados e Seguranca
 
 **Grupo 10 — Discentes:**
 
@@ -28,21 +28,85 @@ Florianopolis - SC
 
 ## Sobre o projeto
 
-API RESTful desenvolvida em **Java 17 + Spring Boot 3** para o Desafio 2 da disciplina **Desenvolvimento de Sistemas Web** (SENAI).
+Evolucao da API RESTful da Agencia de Viagem (Desafio 2). Nesta etapa a API deixou de
+armazenar dados em memoria e passou a:
 
-A API permite o gerenciamento de destinos de viagem, incluindo cadastro, listagem, pesquisa, visualizacao detalhada, avaliacao (com calculo de media), reserva de pacotes e exclusao.
+- **Persistir tudo em PostgreSQL** via **Spring Data JPA**;
+- **Autenticar** usuarios cadastrados no banco com **Spring Security + JWT**;
+- **Autorizar** o acesso a cada endpoint por **perfil de acesso** (ROLE_ADMIN / ROLE_USER).
+
+A arquitetura em camadas foi preservada: controller fino, regras no service,
+persistencia nos repositories, DTOs na entrada/saida e erros tratados pelo
+`GlobalExceptionHandler`.
 
 ## Tecnologias utilizadas
 
 - Java 17
-- Spring Boot 3.3.4 (Spring Web + Validation)
+- Spring Boot 3.3.4 (Web, Validation, **Data JPA**, **Security**)
+- **PostgreSQL** + driver JDBC
+- **JWT** (biblioteca JJWT 0.12.6)
 - Maven (com Maven Wrapper)
 - Springdoc OpenAPI 2.5.0 (Swagger UI)
-- Armazenamento em memoria (sem banco de dados, conforme exigido no desafio)
 
-## Como executar
+---
 
-Pre-requisito: **JDK 17+** (nao precisa ter Maven instalado - o projeto usa Maven Wrapper).
+## 1. Pre-requisitos
+
+- **JDK 17+**
+- **PostgreSQL 14+** instalado e rodando localmente
+- Nao precisa ter Maven instalado (o projeto usa Maven Wrapper)
+
+## 2. Preparar o banco PostgreSQL
+
+Crie um banco de dados chamado `agencia_viagem`. Pelo terminal:
+
+```bash
+psql -U postgres -c "CREATE DATABASE agencia_viagem;"
+```
+
+Ou via pgAdmin: clique com o botao direito em *Databases* -> *Create* -> *Database* ->
+nome `agencia_viagem`.
+
+Dados de conexao padrao usados pelo projeto:
+
+| Parametro | Valor padrao |
+|-----------|--------------|
+| Host      | `localhost`  |
+| Porta     | `5432`       |
+| Banco     | `agencia_viagem` |
+| Usuario   | `postgres`   |
+| Senha     | (definida por voce em `application-local.properties`) |
+
+> As tabelas (`destino`, `reserva`, `usuario`, `perfil`, `usuario_perfil`) sao criadas
+> automaticamente pelo Hibernate na primeira execucao (`spring.jpa.hibernate.ddl-auto=update`).
+
+## 3. Configurar as credenciais (sem expor senhas)
+
+As configuracoes nao sensiveis ficam em `src/main/resources/application.properties`
+(versionado). **A senha do banco e a chave JWT NAO sao versionadas** — ficam em
+`application-local.properties`, que esta no `.gitignore`.
+
+Copie o modelo e preencha com seus dados:
+
+```bash
+# dentro de src/main/resources/
+cp application-local.properties.example application-local.properties
+```
+
+Conteudo do `application-local.properties`:
+
+```properties
+spring.datasource.password=SUA_SENHA_DO_POSTGRES
+jwt.secret=UMA_CHAVE_SECRETA_COM_PELO_MENOS_32_CARACTERES
+```
+
+Se o seu usuario do PostgreSQL nao for `postgres`, ajuste tambem
+`spring.datasource.username` em `application.properties`.
+
+> Alternativa: em vez do arquivo local, voce pode exportar variaveis de ambiente
+> e referencia-las nas propriedades.
+
+## 4. Executar a aplicacao
 
 ### Windows
 
@@ -56,147 +120,153 @@ Pre-requisito: **JDK 17+** (nao precisa ter Maven instalado - o projeto usa Mave
 ./mvnw spring-boot:run
 ```
 
-> Se ja tiver o Maven instalado globalmente, pode usar `mvn spring-boot:run` no lugar.
+A API sobe em `http://localhost:8080`. Na primeira execucao, o `DataInitializer`
+cria os perfis e os usuarios de teste no banco.
 
-Na primeira execucao o wrapper baixa o Apache Maven 3.9.9 automaticamente em `~/.m2/wrapper/dists/`. A API sobe em `http://localhost:8080`.
+---
 
-## Documentacao interativa (Swagger UI)
+## 5. Usuarios de teste
 
-Com a aplicacao rodando, acesse no navegador:
+Criados automaticamente no banco (senha sempre criptografada com BCrypt):
 
-- **Swagger UI:** http://localhost:8080/swagger-ui.html
-- **OpenAPI JSON:** http://localhost:8080/v3/api-docs
+| Username | Senha       | Perfil      |
+|----------|-------------|-------------|
+| `admin`   | `admin123`   | ROLE_ADMIN |
+| `cliente` | `cliente123` | ROLE_USER  |
 
-O Swagger UI permite testar todos os endpoints diretamente no navegador, sem necessidade de ferramentas externas como Postman ou Insomnia.
+## 6. Autenticacao (JWT)
 
-## Estrutura do projeto
+1. Faca login para obter o token:
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "admin123" }
+```
+
+Resposta (token abreviado):
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "tipo": "Bearer",
+  "username": "admin",
+  "perfis": ["ROLE_ADMIN"]
+}
+```
+
+2. Envie o token em **todas** as chamadas protegidas:
+
+```http
+Authorization: Bearer <token>
+```
+
+No Swagger UI, clique em **Authorize** e cole o token.
+
+---
+
+## 7. Matriz de permissoes por endpoint
+
+| Metodo | Endpoint                          | Perfil exigido |
+|--------|-----------------------------------|----------------|
+| POST   | `/api/auth/login`                 | publico        |
+| POST   | `/api/auth/register`              | publico        |
+| POST   | `/api/destinos`                   | **ADMIN**      |
+| PUT    | `/api/destinos/{id}`              | **ADMIN**      |
+| DELETE | `/api/destinos/{id}`              | **ADMIN**      |
+| GET    | `/api/destinos`                   | ADMIN ou USER  |
+| GET    | `/api/destinos?nome=&localizacao=`| ADMIN ou USER  |
+| GET    | `/api/destinos/{id}`              | ADMIN ou USER  |
+| PATCH  | `/api/destinos/{id}/avaliacao`    | ADMIN ou USER  |
+| POST   | `/api/destinos/{id}/reservas`     | ADMIN ou USER  |
+| GET    | `/api/destinos/{id}/reservas`     | ADMIN ou USER  |
+| —      | Swagger UI / `v3/api-docs`        | publico        |
+
+Respostas de seguranca padronizadas em JSON:
+- **401 Unauthorized** — sem token ou token invalido/expirado;
+- **403 Forbidden** — autenticado, mas sem o perfil necessario.
+
+---
+
+## 8. Estrutura do projeto
 
 ```
 src/main/java/br/senai/dsw/agenciaviagem/
- ├── AgenciaViagemApplication.java   # Classe principal Spring Boot
- ├── config/                         # Configuracoes (OpenAPI/Swagger)
- │    └── OpenApiConfig.java
- ├── controller/                     # Camada REST (endpoints)
- │    └── DestinoController.java
- ├── service/                        # Camada de servico (regras de negocio)
+ ├── AgenciaViagemApplication.java
+ ├── config/
+ │    ├── OpenApiConfig.java          # Swagger + esquema JWT
+ │    ├── SecurityConfig.java         # filtro de seguranca + matriz de permissoes
+ │    └── DataInitializer.java        # perfis e usuarios iniciais
+ ├── controller/
+ │    ├── AuthController.java         # /api/auth/login e /register
+ │    └── DestinoController.java      # /api/destinos
+ ├── service/
  │    └── DestinoService.java
- ├── repository/                     # Persistencia em memoria
+ ├── repository/                      # interfaces Spring Data JPA
  │    ├── DestinoRepository.java
- │    └── ReservaRepository.java
- ├── model/                          # Entidades
+ │    ├── ReservaRepository.java
+ │    ├── UsuarioRepository.java
+ │    └── PerfilRepository.java
+ ├── model/                          # entidades JPA
  │    ├── Destino.java
- │    └── Reserva.java
- ├── dto/                            # Objetos de transferencia de dados
+ │    ├── Reserva.java               # @ManyToOne -> Destino
+ │    ├── Usuario.java               # @ManyToMany -> Perfil
+ │    └── Perfil.java
+ ├── dto/
  │    ├── DestinoRequestDTO.java
  │    ├── DestinoResponseDTO.java
+ │    ├── ReservaRequestDTO.java
+ │    ├── ReservaResponseDTO.java
  │    ├── AvaliacaoDTO.java
- │    └── ReservaRequestDTO.java
- └── exception/                      # Tratamento de erros
+ │    ├── LoginRequestDTO.java
+ │    ├── LoginResponseDTO.java
+ │    └── RegisterRequestDTO.java
+ ├── security/
+ │    ├── JwtService.java                  # gera/valida tokens
+ │    ├── JwtAuthenticationFilter.java     # le o header Authorization
+ │    ├── CustomUserDetailsService.java    # carrega usuario do banco
+ │    ├── JwtAuthenticationEntryPoint.java # 401 em JSON
+ │    └── CustomAccessDeniedHandler.java   # 403 em JSON
+ └── exception/
       ├── ResourceNotFoundException.java
       └── GlobalExceptionHandler.java
 ```
 
-## Endpoints da API
+## 9. Modelo de dados
 
-Base URL: `http://localhost:8080/api/destinos`
+- **destino** — id, nome, localizacao, descricao, preco, soma_avaliacoes, quantidade_avaliacoes
+- **reserva** — id, destino_id (FK -> destino), nome_cliente, data_viagem, quantidade_pessoas
+- **usuario** — id, username (unico), password (hash BCrypt), email, ativo
+- **perfil** — id, nome (ROLE_ADMIN / ROLE_USER)
+- **usuario_perfil** — tabela de juncao (usuario_id, perfil_id)
 
-| # | Metodo | Endpoint                            | Descricao                                          |
-|---|--------|-------------------------------------|----------------------------------------------------|
-| 1 | POST   | `/api/destinos`                     | Cadastra um novo destino                           |
-| 2 | GET    | `/api/destinos`                     | Lista todos os destinos                            |
-| 3 | GET    | `/api/destinos?nome=&localizacao=`  | Pesquisa por nome e/ou localizacao                 |
-| 4 | GET    | `/api/destinos/{id}`                | Visualiza informacoes detalhadas de um destino     |
-| 5 | PATCH  | `/api/destinos/{id}/avaliacao`      | Recebe nota de 1 a 10 e recalcula a media          |
-| 6 | DELETE | `/api/destinos/{id}`                | Exclui um destino                                  |
-|   | PUT    | `/api/destinos/{id}`                | Atualiza dados completos de um destino             |
-|   | POST   | `/api/destinos/{id}/reservas`       | Cria uma reserva de pacote para o destino          |
-|   | GET    | `/api/destinos/{id}/reservas`       | Lista as reservas associadas ao destino            |
+## 10. Documentacao interativa (Swagger UI)
 
-## Exemplos de uso
+Com a aplicacao rodando:
 
-### 1) Cadastrar destino
+- **Swagger UI:** http://localhost:8080/swagger-ui.html
+- **OpenAPI JSON:** http://localhost:8080/v3/api-docs
 
-```http
-POST /api/destinos
-Content-Type: application/json
+## 11. Testes manuais
 
-{
-  "nome": "Rio de Janeiro",
-  "localizacao": "Brasil",
-  "descricao": "Cidade maravilhosa, com praias e Cristo Redentor",
-  "preco": 2500.00
-}
-```
+Use o arquivo [`requests.http`](./requests.http) (IntelliJ HTTP Client / VSCode REST Client).
+Ele ja faz o login, captura o token e o reutiliza em todas as chamadas, alem de incluir
+casos de teste de seguranca (401 sem token e 403 para USER em rota de ADMIN).
 
-### 2) Listar todos
-
-```http
-GET /api/destinos
-```
-
-### 3) Pesquisar
-
-```http
-GET /api/destinos?nome=rio
-GET /api/destinos?localizacao=brasil
-GET /api/destinos?nome=rio&localizacao=brasil
-```
-
-### 4) Visualizar detalhes
-
-```http
-GET /api/destinos/1
-```
-
-### 5) Avaliar destino (1 a 10)
-
-```http
-PATCH /api/destinos/1/avaliacao
-Content-Type: application/json
-
-{
-  "nota": 9
-}
-```
-
-Resposta inclui o campo `mediaAvaliacoes` recalculado.
-
-### 6) Excluir destino
-
-```http
-DELETE /api/destinos/1
-```
-
-### Bonus - Reservar pacote
-
-```http
-POST /api/destinos/1/reservas
-Content-Type: application/json
-
-{
-  "nomeCliente": "Cristian Bozan",
-  "dataViagem": "2026-12-20",
-  "quantidadePessoas": 2
-}
-```
-
-## Codigos HTTP retornados
+## 12. Codigos HTTP retornados
 
 | Codigo | Quando                                         |
 |--------|------------------------------------------------|
-| 200    | OK (GET, PUT, PATCH bem sucedidos)             |
-| 201    | Created (POST bem sucedido)                    |
-| 204    | No Content (DELETE bem sucedido)               |
-| 400    | Bad Request (erro de validacao nos dados)      |
+| 200    | OK (GET, PUT, PATCH, login bem-sucedidos)      |
+| 201    | Created (POST de destino, reserva ou registro) |
+| 204    | No Content (DELETE bem-sucedido)               |
+| 400    | Bad Request (erro de validacao)                |
+| 401    | Unauthorized (sem token / token invalido)      |
+| 403    | Forbidden (perfil sem permissao)               |
 | 404    | Not Found (destino nao encontrado)             |
+| 409    | Conflict (username ja cadastrado no registro)  |
 | 500    | Internal Server Error (erro generico)          |
-
-## Observacoes
-
-- **Sem banco de dados:** o desafio nao exige integracao com banco; os dados sao mantidos em memoria via `ConcurrentHashMap` (perdem-se ao reiniciar a aplicacao).
-- **Camada de servico:** toda a logica de negocio reside em `DestinoService`, mantendo os controllers finos.
-- **Validacao:** as requisicoes sao validadas com Bean Validation (`jakarta.validation`).
-- **Tratamento de erros:** o `GlobalExceptionHandler` padroniza as respostas de erro.
 
 ## Autores
 

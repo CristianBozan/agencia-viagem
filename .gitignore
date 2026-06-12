@@ -1,5 +1,11 @@
 HELP.md
 target/
+
+### Segredos / configuracao local (NAO versionar) ###
+application-local.properties
+src/main/resources/application-local.properties
+*.env
+.env
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

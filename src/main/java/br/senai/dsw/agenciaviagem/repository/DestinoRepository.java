@@ -1,60 +1,36 @@
 package br.senai.dsw.agenciaviagem.repository;
 
 import br.senai.dsw.agenciaviagem.model.Destino;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.Collectors;
 
 /**
- * Repositorio em memoria para Destinos.
- * Simula a persistencia sem uso de banco de dados, conforme exigido no desafio.
+ * Repositorio Spring Data JPA para Destinos.
+ * Substitui o antigo repositorio em memoria (ConcurrentHashMap).
+ * Os metodos de consulta sao derivados automaticamente pelo Spring Data.
  */
 @Repository
-public class DestinoRepository {
-
-    private final ConcurrentHashMap<Long, Destino> destinos = new ConcurrentHashMap<>();
-    private final AtomicLong sequencia = new AtomicLong(1);
-
-    public Destino salvar(Destino destino) {
-        if (destino.getId() == null) {
-            destino.setId(sequencia.getAndIncrement());
-        }
-        destinos.put(destino.getId(), destino);
-        return destino;
-    }
-
-    public List<Destino> listarTodos() {
-        return new ArrayList<>(destinos.values());
-    }
-
-    public Optional<Destino> buscarPorId(Long id) {
-        return Optional.ofNullable(destinos.get(id));
-    }
+public interface DestinoRepository extends JpaRepository<Destino, Long> {
 
     /**
-     * Pesquisa destinos cujo nome ou localizacao contenha o termo informado
-     * (busca case-insensitive). Se nenhum filtro for informado, retorna a
-     * lista completa.
+     * Busca destinos cujo nome contenha o termo (case-insensitive).
      */
-    public List<Destino> pesquisar(String nome, String localizacao) {
-        return destinos.values().stream()
-                .filter(d -> nome == null || nome.isBlank()
-                        || d.getNome().toLowerCase().contains(nome.toLowerCase()))
-                .filter(d -> localizacao == null || localizacao.isBlank()
-                        || d.getLocalizacao().toLowerCase().contains(localizacao.toLowerCase()))
-                .collect(Collectors.toList());
-    }
+    List<Destino> findByNomeContainingIgnoreCase(String nome);
 
-    public boolean existePorId(Long id) {
-        return destinos.containsKey(id);
-    }
+    /**
+     * Busca destinos cuja localizacao contenha o termo (case-insensitive).
+     */
+    List<Destino> findByLocalizacaoContainingIgnoreCase(String localizacao);
 
-    public void excluir(Long id) {
-        destinos.remove(id);
-    }
+    /**
+     * Busca combinada por nome E localizacao (case-insensitive), com paginacao.
+     * Passando "" (string vazia) em qualquer filtro, o LIKE %% retorna todos,
+     * o que permite reutilizar este metodo tanto para listar quanto para pesquisar.
+     */
+    Page<Destino> findByNomeContainingIgnoreCaseAndLocalizacaoContainingIgnoreCase(
+            String nome, String localizacao, Pageable pageable);
 }
